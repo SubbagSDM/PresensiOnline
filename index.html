@@ -10,6 +10,7 @@ button{border:0;background:#7f1d1d;color:#fff}
 button:disabled{opacity:.5}
 </style></head><body>
 <h2>Presensi Online Pegawai</h2>
+<input id="cari" placeholder="Ketik nama…" autocomplete="off"style="width:100%;box-sizing:border-box;padding:12px;font-size:16px;border-radius:8px">
 <select id="nama"><option value="">Memuat nama…</option></select>
 <video id="video" autoplay playsinline muted></video>
 <button onclick="absen('Datang')">Datang</button>
@@ -50,4 +51,14 @@ function absen(jenis) {
   }, () => { info('Izinkan akses lokasi.'); tombol(false); },
   { enableHighAccuracy: true, timeout: 15000 });
 }
+  let semua;
+$('cari').oninput = e => {
+  if (!semua && $('nama').length < 2) return; // nama belum termuat
+  semua = semua || [...$('nama').options].slice(1);
+  const q = e.target.value.toLowerCase();
+  const hasil = semua.filter(o => o.text.toLowerCase().includes(q));
+  $('nama').length = 1;
+  $('nama').append(...hasil);
+  $('nama').selectedIndex = q && hasil.length === 1 ? 1 : 0;
+};
 </script></body></html>
