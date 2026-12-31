@@ -1,37 +1,85 @@
 <!doctype html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Presensi Online Pegawai</title>
+<title>Presensi Online KPU Provinsi Daerah Khusus Jakarta</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-body{font-family:Arial,sans-serif;max-width:420px;margin:auto;padding:16px}
-select,button,video{width:100%;box-sizing:border-box;margin:6px 0;padding:12px;font-size:16px;border-radius:8px}
-video{padding:0;transform:scaleX(-1)}
-button{border:0;background:#7f1d1d;color:#fff}
-button:disabled{opacity:.5}
+:root{--merah:#8c1c1c;--tua:#5f1010;--kertas:#f6f7f9;--tinta:#1d2430;--abu:#667085;--garis:#d9dde5}
+*{box-sizing:border-box}
+body{margin:0;font-family:'IBM Plex Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--kertas);color:var(--tinta);-webkit-font-smoothing:antialiased}
+header{background:var(--merah);color:#fff;text-align:center;padding:24px 16px 76px}
+.brand{display:flex;align-items:center;justify-content:center;gap:12px;text-align:left;max-width:340px;margin:0 auto}
+.logo{width:46px;height:auto;background:#fff;padding:4px;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.18);flex-shrink:0}
+h1{font-size:16px;margin:0;font-weight:600;letter-spacing:-0.01em;line-height:1.35}
+#jam{font-family:'IBM Plex Mono',monospace;font-size:52px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2;margin-top:14px;letter-spacing:-0.03em}
+#tgl{opacity:.88;font-size:14px;font-weight:400;margin-top:2px}
+main{max-width:420px;margin:-56px auto 24px;padding:0 16px}
+.kartu{background:#fff;border:1px solid var(--garis);border-radius:14px;padding:16px}
+input,select{width:100%;padding:12px 13px;margin-bottom:8px;font:inherit;font-size:16px;border:1px solid var(--garis);border-radius:8px;background:#fff;color:var(--tinta)}
+video{width:100%;aspect-ratio:3/4;object-fit:cover;background:#dfe3ea;border-radius:10px;transform:scaleX(-1)}
+.tombol{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+button{padding:14px;font:inherit;font-size:15px;font-weight:600;border-radius:8px;border:1.5px solid var(--merah);background:var(--merah);color:#fff;cursor:pointer;letter-spacing:0.01em}
+.tombol button+button{background:#fff;color:var(--tua)}
+button:disabled{opacity:.45}
+:focus-visible{outline:3px solid #e0a100;outline-offset:2px}
+#status{text-align:center;font-weight:500;font-size:14px;min-height:24px;margin-bottom:4px}
+footer{text-align:center;color:var(--abu);font-size:12.5px;line-height:1.7}
+dialog{border:0;border-radius:14px;padding:24px;width:min(320px,90vw);text-align:center;color:var(--tinta)}
+dialog::backdrop{background:rgba(29,36,48,.6)}
 </style></head><body>
-<h2>Presensi Online Pegawai</h2>
-<input id="cari" placeholder="Ketik nama…" autocomplete="off"style="width:100%;box-sizing:border-box;padding:12px;font-size:16px;border-radius:8px">
-<select id="nama"><option value="">Memuat nama…</option></select>
+<header>
+  <div class="brand">
+    <img src="1627539868logo-kpu.png" alt="Logo KPU" class="logo">
+    <h1>Presensi Online<br>KPU Provinsi Daerah Khusus Jakarta</h1>
+  </div>
+  <div id="jam">--.--</div>
+  <div id="tgl"></div>
+</header>
+<main>
+<div class="kartu">
+<input id="cari" placeholder="Ketik nama…" aria-label="Cari nama" autocomplete="off">
+<select id="nama" aria-label="Nama"><option value="">Memuat nama…</option></select>
 <video id="video" autoplay playsinline muted></video>
-<button onclick="absen('Datang')">Datang</button>
-<button onclick="absen('Pulang')">Pulang</button>
+<div class="tombol"><button onclick="presensi('Datang')">Datang</button><button onclick="presensi('Pulang')">Pulang</button></div>
 <p id="status" role="status"></p>
+</div>
+<footer>Batas datang 08.30<br>Pulang Senin–Kamis 16.00, Jumat 16.30</footer>
+</main>
+<dialog id="popup"><div style="font-size:56px">✅</div><h3>Presensi berhasil</h3><p id="isiPopup"></p><form method="dialog"><button>OK</button></form></dialog>
 <script>
 const API = 'https://script.google.com/macros/s/AKfycbwWtBnSHApoQyuoGAHVsj4X2wRbRfPtH1TJjWNu3c1IRW2NvryELV8VAh12oShA-CARDw/exec';
 const $ = id => document.getElementById(id);
-const info = t => $('status').textContent = t;
-const tombol = off => document.querySelectorAll('button').forEach(b => b.disabled = off);
+const tombol = off => document.querySelectorAll('.tombol button').forEach(b => b.disabled = off);
+const info = t => {
+  $('status').textContent = t;
+  $('status').style.color = /Terlambat|ditolak|Sudah|Di luar|Gagal|Izinkan/.test(t) ? '#b91c1c'
+    : /Tepat waktu/.test(t) ? '#15803d' : '';
+};
+function detak() {
+  const n = new Date(), z = { timeZone: 'Asia/Jakarta' };
+  $('jam').textContent = n.toLocaleTimeString('id-ID', { ...z, hour: '2-digit', minute: '2-digit' });
+  $('tgl').textContent = n.toLocaleDateString('id-ID', { ...z, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+detak(); setInterval(detak, 1000);
 
-fetch(API).then(r => r.json()).then(list => {
-  $('nama').options[0].text = 'Pilih nama';
-  list.forEach(p => $('nama').add(new Option(p.nama, p.id)));
-}).catch(() => info('Gagal memuat nama. Cek URL web app.'));
+let semua = [];
+function isi() {
+  const q = $('cari').value.toLowerCase();
+  const hasil = semua.filter(p => p.nama.toLowerCase().includes(q));
+  $('nama').length = 0;
+  $('nama').add(new Option(hasil.length ? 'Pilih nama' : 'Nama tidak ditemukan', ''));
+  hasil.forEach(p => $('nama').add(new Option(p.nama, p.id)));
+  if (q && hasil.length === 1) $('nama').selectedIndex = 1;
+}
+$('cari').oninput = () => semua.length && isi();
+fetch(API).then(r => r.json()).then(list => { semua = list; isi(); })
+  .catch(() => info('Gagal memuat nama. Muat ulang halaman.'));
 
-navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } })
+navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } } })
   .then(s => $('video').srcObject = s)
   .catch(() => info('Izinkan akses kamera, lalu muat ulang.'));
 
-function absen(jenis) {
+function presensi(jenis) {
   const id = $('nama').value, v = $('video');
   if (!id) return info('Pilih nama dulu.');
   if (!v.videoWidth) return info('Kamera belum siap.');
@@ -45,20 +93,12 @@ function absen(jenis) {
       const r = await fetch(API, { method: 'POST', body: JSON.stringify({
         id, jenis, foto: c.toDataURL('image/jpeg', 0.7),
         lat: pos.coords.latitude, lng: pos.coords.longitude }) });
-      info((await r.json()).pesan);
+      const h = await r.json();
+      info(h.pesan);
+      if (h.ok) { $('isiPopup').textContent = h.pesan; $('popup').showModal(); }
     } catch (e) { info('Gagal terkirim, coba tekan lagi.'); }
     tombol(false);
   }, () => { info('Izinkan akses lokasi.'); tombol(false); },
   { enableHighAccuracy: true, timeout: 15000 });
 }
-  let semua;
-$('cari').oninput = e => {
-  if (!semua && $('nama').length < 2) return; // nama belum termuat
-  semua = semua || [...$('nama').options].slice(1);
-  const q = e.target.value.toLowerCase();
-  const hasil = semua.filter(o => o.text.toLowerCase().includes(q));
-  $('nama').length = 1;
-  $('nama').append(...hasil);
-  $('nama').selectedIndex = q && hasil.length === 1 ? 1 : 0;
-};
 </script></body></html>
