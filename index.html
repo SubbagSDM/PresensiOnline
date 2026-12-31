@@ -54,7 +54,7 @@ const $ = id => document.getElementById(id);
 const tombol = off => document.querySelectorAll('.tombol button').forEach(b => b.disabled = off);
 const info = t => {
   $('status').textContent = t;
-  $('status').style.color = /Terlambat|ditolak|Sudah|Di luar|Gagal|Izinkan/.test(t) ? '#b91c1c'
+  $('status').style.color = /Terlambat|ditolak|Sudah|Di luar|Gagal|Izinkan|sudah tercatat/.test(t) ? '#b91c1c'
     : /Tepat waktu/.test(t) ? '#15803d' : '';
 };
 function detak() {
@@ -97,7 +97,13 @@ function presensi(jenis) {
         lat: pos.coords.latitude, lng: pos.coords.longitude }) });
       const h = await r.json();
       info(h.pesan);
-      if (h.ok) { $('isiPopup').textContent = h.pesan; $('popup').showModal(); }
+      if (h.ok) {
+        $('isiPopup').textContent = h.pesan;
+        $('popup').showModal();
+        $('nama').value = '';
+        $('cari').value = '';
+        isi();
+      }
     } catch (e) { info('Gagal terkirim, coba tekan lagi.'); }
     tombol(false);
   }, () => { info('Izinkan akses lokasi.'); tombol(false); },
