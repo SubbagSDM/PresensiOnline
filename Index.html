@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Presensi Online Pegawai</title>
+<style>
+body{font-family:Arial,sans-serif;max-width:420px;margin:auto;padding:16px}
+select,button,video{width:100%;box-sizing:border-box;margin:6px 0;padding:12px;font-size:16px;border-radius:8px}
+video{padding:0;transform:scaleX(-1)}
+button{border:0;background:#7f1d1d;color:#fff}
+button:disabled{opacity:.5}
+</style></head><body>
+<h2>Presensi Online Pegawai</h2>
+<select id="nama"><option value="">Memuat nama…</option></select>
+<video id="video" autoplay playsinline muted></video>
+<button onclick="absen('Datang')">Datang</button>
+<button onclick="absen('Pulang')">Pulang</button>
+<p id="status" role="status"></p>
+<script>
+const API = 'https://script.google.com/macros/s/AKfycbwWtBnSHApoQyuoGAHVsj4X2wRbRfPtH1TJjWNu3c1IRW2NvryELV8VAh12oShA-CARDw/exec';
+const $ = id => document.getElementById(id);
+const info = t => $('status').textContent = t;
+const tombol = off => document.querySelectorAll('button').forEach(b => b.disabled = off);
+
+fetch(API).then(r => r.json()).then(list => {
+  $('nama').options[0].text = 'Pilih nama';
+  list.forEach(p => $('nama').add(new Option(p.nama, p.id)));
+}).catch(() => info('Gagal memuat nama. Cek URL web app.'));
+
+navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } })
+  .then(s => $('video').srcObject = s)
+  .catch(() => info('Izinkan akses kamera, lalu muat ulang.'));
+
+function absen(jenis) {
+  const id = $('nama').value, v = $('video');
+  if (!id) return info('Pilih nama dulu.');
+  if (!v.videoWidth) return info('Kamera belum siap.');
+  tombol(true); info('Mengambil lokasi…');
+  navigator.geolocation.getCurrentPosition(async pos => {
+    const c = document.createElement('canvas');
+    c.width = 480; c.height = 480 * v.videoHeight / v.videoWidth;
+    c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+    info('Mengirim…');
+    try {
+      const r = await fetch(API, { method: 'POST', body: JSON.stringify({
+        id, jenis, foto: c.toDataURL('image/jpeg', 0.7),
+        lat: pos.coords.latitude, lng: pos.coords.longitude }) });
+      info((await r.json()).pesan);
+    } catch (e) { info('Gagal terkirim, coba tekan lagi.'); }
+    tombol(false);
+  }, () => { info('Izinkan akses lokasi.'); tombol(false); },
+  { enableHighAccuracy: true, timeout: 15000 });
+}
+</script></body></html>
